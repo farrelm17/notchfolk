@@ -237,6 +237,8 @@ export class Controller {
         this._voiceTarget = null;
         /** Actions waiting for the island to close; see `closeThen`. */
         this._voiceAfter = [];
+        /** Cepat (fast) mode, from the island's toggle: answer instantly, no tools. */
+        this._fastMode = false;
         /** The window text was last selected in, so a selection only goes to the AI from where it was made. */
         this._selectedIn = null;
         /** With the island on every display, its copies on the others (see mirror.js), and what their closed
@@ -866,6 +868,9 @@ export class Controller {
         for (const peek of this._peeks)
             peek.connect('close-requested', () => this._alert && !this._expandWanted && this._dismissAlert(true));
         this._voice.connect('type-requested', () => this._startTyping(''));
+        this._voice.connect('fast-toggled', (_view, on) => {
+            this._fastMode = Boolean(on);
+        });
         this._voice.connect('typed', (_view, text) => this._ask(text));
         // Typing, then speaking after all: the field goes, it listens (the conversation stays open).
         this._voice.connect('speak', () => {
@@ -2946,11 +2951,13 @@ export class Controller {
         this._render();
         let json;
         try {
+            const extra = this._fastMode ? {fast_mode: true} : {};
             json = await voiceContext(this._settings, this._notifications,
-                {apps: this._installedApps.names, selectedIn: this._selectedIn});
+                {apps: this._installedApps.names, selectedIn: this._selectedIn, ...extra});
         } catch (e) {
             console.warn(`Notchfolk: could not gather the request's context: ${e.message}`);
-            json = JSON.stringify({...aiSettings(this._settings), actions: actionTypes(this._settings)});
+            json = JSON.stringify({...aiSettings(this._settings), actions: actionTypes(this._settings),
+                ...(this._fastMode ? {fast_mode: true} : {})});
         }
         if (this._voiceOpen && request === this._listenRequest)
             this._sendRequest(request, 'Ask', text, json);

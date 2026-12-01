@@ -194,6 +194,8 @@ export const VoiceView = GObject.registerClass({
     Signals: {
         // Taps on the face: speak again, or finish speaking.
         'orb-clicked': {},
+        // The Cepat (fast) toggle: answer instantly through a light model, without tools.
+        'fast-toggled': {param_types: [GObject.TYPE_BOOLEAN]},
         // The Sign in button, shown when the AI is signed out.
         'sign-in': {},
         // The Set up button, shown when speech recognition (or its model) is missing.
@@ -379,6 +381,12 @@ export const VoiceView = GObject.registerClass({
         this._chatSlot.add_child(this._chatButton);
         this._toolbar = new St.BoxLayout({style_class: 'notchfolk-voice-toolbar', y_align: Clutter.ActorAlign.CENTER,
             visible: false});
+        // The Cepat (fast) toggle: answers instantly through a light model, no tools, no memory.
+        this._fast = pillButton('Cepat', 'notchfolk-pill-small notchfolk-voice-fast', () => this.setFastMode(!this.fastMode));
+        this._fast.accessible_name = 'Fast mode';
+        this._fast.visible = false;
+        this.fastMode = false;
+        this._toolbar.add_child(this._fast);
         this._toolbar.add_child(this._chatSlot);
         this._toolbar.add_child(this._action);
         this._shownAction = null;
@@ -424,6 +432,15 @@ export const VoiceView = GObject.registerClass({
         /** The parts shown at the last `fit`, so ones new since fade in. */
         this._shownParts = new Set();
         this.setState({phase: 'listening'});
+    }
+
+    /** Toggles Cepat (fast) mode on or off, showing the state on the pill. */
+    setFastMode(on) {
+        this.fastMode = Boolean(on);
+        this._fast.add_style_class_name('notchfolk-voice-fast-on');
+        if (!this.fastMode)
+            this._fast.remove_style_class_name('notchfolk-voice-fast-on');
+        this.emit('fast-toggled', this.fastMode);
     }
 
     /** Shows `state` from notchfolkd: {phase, heard, reply, error, hint, sign_in, activity, actions}. */
@@ -644,7 +661,7 @@ export const VoiceView = GObject.registerClass({
 
     /** Keep the controls together so History and Close share one alignment and spacing. */
     _syncToolbar() {
-        this._toolbar.visible = this._chatSlot.visible || this._action.visible;
+        this._toolbar.visible = this._chatSlot.visible || this._action.visible || this._fast.visible;
     }
 
     /** The chevron by what was heard, when the conversation holds more than the pill shows. */
@@ -863,6 +880,7 @@ export const VoiceView = GObject.registerClass({
         this._stepsBox.hide();
         this._signIn.hide();
         this._setUp.hide();
+        this._fast.show();
         this._refreshAction();
         this._syncSend();
         if (focus)
@@ -878,6 +896,8 @@ export const VoiceView = GObject.registerClass({
     stopTyping() {
         this._entry.hide();
         this._text.show();
+        this._fast.hide();
+        this._syncToolbar();
     }
 
 
@@ -1257,7 +1277,7 @@ export function stopUnit(argv) {
 
 // What notchfolkd passes on to the AI: the apps, the models, the selected text (not from apps kept out of the
 // clipboard history) and, when allowed, the latest of `notifications` (a NotificationCenter).
-export async function voiceContext(settings, notifications, {apps = [], selectedIn = null} = {}) {
+export async function voiceContext(settings, notifications, {apps = [], selectedIn = null, fastMode = false} = {}) {
     // Asked for first, before anything else can move the selection.
     const selection = sharesSelection(settings, selectedIn) ? primarySelection() : Promise.resolve('');
     const system = Shell.AppSystem.get_default();
@@ -1278,6 +1298,8 @@ export async function voiceContext(settings, notifications, {apps = [], selected
         tts_voice: settings.get_string('voice-tts-voice'),
         language: settings.get_string('voice-language'),
         keep_chat: settings.get_string('voice-keep-chat'),
+        // Cepat (fast) mode: answer instantly, no tools — the island's toggle.
+        fast_mode: fastMode,
         selection: await selection,
         // null: not allowed to read them; []: allowed, but there are none.
         notifications: settings.get_boolean('voice-read-notifications') ? recentNotifications(notifications) : null,

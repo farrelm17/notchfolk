@@ -1,0 +1,1 @@
+{"task":"vision+fast mode","round":2,"status":"in_progress","started":"2026-12-01T23:37:00+07:00","gates_passed":["G1","G2"],"current":"build after Cepat feature","last_failing_gate":null,"note":"Fitur Cepat diimplementasi (Shell + Rust minimal). Menunggu build + node check."}

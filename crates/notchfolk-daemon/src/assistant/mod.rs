@@ -196,6 +196,8 @@ pub struct Context {
     language: String,
     /// How long a quiet conversation is kept ("day", "idle-30m", "idle-2h"; see chat.rs).
     keep_chat: String,
+    /// Cepat (fast) mode from the island's toggle: answer instantly through a light model, no tools.
+    fast_mode: bool,
     /// Text selected in an app as the request starts, already cut short.
     selection: String,
     /// The action types the running extension can do; empty from one older than this list.
@@ -1929,12 +1931,19 @@ async fn start_brain(
     session: &mut Session,
 ) -> Result<(), Failure> {
     let wanted = or(&session.context.provider, "auto");
-    let provider = Provider::pick(wanted).ok_or_else(|| {
+    // Cepat (fast) mode: answer instantly through the Hermes API, without the island's
+    // tools or memory, so nothing runs in the background and the reply comes at once.
+    let fast = session.context.fast_mode;
+    let provider = if fast {
+        Provider::Hermes
+    } else {
+        Provider::pick(wanted).ok_or_else(|| {
         Failure::from((
             "No AI is set up",
                     "Install Claude Code, Codex, Grok, Hermes, Oh My Pi, opencode or Antigravity (agy), or configure an API provider, then pick it in Settings.",
         ))
-    })?;
+    })?
+    };
     if session.provider != Some(provider) {
         // Another AI picked: the conversation with the last one is deleted, and this one starts anew.
         session.drop_conversation();

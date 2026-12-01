@@ -59,6 +59,8 @@
 
 .notchfolk-pill-small:hover { background-color: #3a3a3c; }
 .notchfolk-pill-small:active { background-color: #48484a; }
+/* Cepat (fast) mode on: green like the break pill, dark text for contrast (9.33:1). */
+.notchfolk-voice-fast-on { color: #07140a; background-color: #30d158; }
 
 /* An alert's one thing to do now (Join), in the accent colour. */
 .notchfolk-pill-accent { background-color: #0a84ff; }
