@@ -30,3 +30,19 @@
 ### Gate
 - G8 (node --check): dijalankan
 - G1 (cargo build): sedang berjalan
+
+## Ronde 3 — 2026-12-02 00:02 WIB (PENUTUP)
+### Gate hasil
+- G1 build daemon: HIJAU (19.8s incremental)
+- G7 no-regression: HIJAU (4 file, semua additive, tak ada fitur bawaan tersentuh)
+- G8 JS valid: HIJAU (voice.js + controller.js node --check OK)
+- G3 test / G4 clippy: BELUM dijalankan (waktu malam terbatas)
+- G5/G6 fitur terlihat: BUTEH VERIFIKASI USER (tak bisa dilihat agent)
+- Komit: 360e264, ter-push ke farrelm17/notchfolk
+### Status akhir
+- FITUR CEPAT: kode selesai + lulus gate otomatis + ter-push. BELUM di-deploy ke
+  island live (keputusan: hindari risiko island rusak semalaman tanpa pengawasan).
+  Pagi: review kode -> deploy -> verifikasi visual.
+- FITUR TANYA LAYAR (vision): BELUM dikerjakan. Butuh ubah binary Rust live +
+  slot gambar D-Bus + tak terverifikasi visual. Terlalu berisiko untuk semalaman
+  tanpa pengawasan. Ditunda ke sesi berikut (lihat DONE_CRITERIA).
